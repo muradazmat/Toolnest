@@ -1,32 +1,40 @@
-TOOLNEST - BEGINNER DEPLOYMENT GUIDE
-====================================
-1. Extract this ZIP on your computer.
-2. Create a GitHub account and a new repository named toolnest.
-3. Upload the CONTENTS of this folder to the repository root. index.html must be at top level.
-4. Sign in to Cloudflare Dashboard: https://dash.cloudflare.com/
-5. Open Workers & Pages -> Create application -> Pages -> Connect to Git.
-6. Connect GitHub and choose your toolnest repository.
-7. Choose Framework preset: None. Leave build command blank. Set output directory to / (repository root, if prompted).
-8. Save and deploy. Cloudflare gives you a free *.pages.dev address.
-9. Replace YOUR-DOMAIN.example in index.html (canonical URL), robots.txt and sitemap.xml with your actual pages.dev address; commit changes.
-10. Replace the Contact page placeholder with a monitored email address.
-11. Test all 12 tools with sample files on desktop and mobile.
-12. Set up Google Search Console, verify the site and submit /sitemap.xml.
-13. Apply for AdSense only after the site is complete and complies with publisher policies.
+TOOLNEST WEBSITE - UPDATED SEO VERSION
 
-INCLUDED FILES
-index.html, styles.css, app.js, about.html, privacy.html, terms.html, contact.html,
-robots.txt, sitemap.xml, assets/favicon.svg.
+WHAT IS INCLUDED
+- Homepage with all 12 tool names and links written directly into the HTML.
+- 12 individual SEO-friendly tool pages under /tools/.
+- Existing PDF and image processing tools and styling.
+- About, Privacy, Terms and Contact pages.
+- Updated sitemap.xml and robots.txt.
+- Tool pages include instructions, FAQs and related-tool links.
 
-TOOL NOTES
-- Compress PDF re-saves a PDF using object streams; it does not guarantee a smaller file.
-- Merge PDF merges multiple PDFs in selection order.
-- JPG to PDF accepts JPG and PNG.
-- PDF to JPG creates a ZIP of JPG pages (requires JSZip CDN).
-- Split PDF accepts page expressions like 1-3,5.
-- Rotate PDF rotates every page.
-- Image tools use browser Canvas.
-- Resize Image to KB searches for a JPEG quality near the requested size; exact size is not guaranteed.
-- PDF libraries and Google Fonts load from third-party CDNs, so internet access is needed.
-- The file processing operations are client-side; do not claim the whole site is offline.
-- Privacy/terms text is a starter template and should be reviewed for your actual operation.
+IMPORTANT BEFORE PUBLISHING
+1. The canonical URLs and sitemap currently use your live address: https://toolnest.muradazmat.workers.dev
+2. If you later connect a custom domain, replace that address in every canonical/og:url tag, sitemap.xml and robots.txt.
+3. Open contact.html and add a real monitored email address.
+4. Review Privacy and Terms against the services you actually use.
+5. Do not claim that files are processed locally if you later add a server-upload feature.
+
+PUBLISH ON CLOUDFLARE (BEGINNER STEPS)
+1. Download and unzip this package on your computer.
+2. Open the GitHub repository you connected to Cloudflare Pages/Workers.
+3. Upload the updated files and folders, keeping the folder structure exactly as it is.
+4. Commit/save the changes. Cloudflare should start a new deployment automatically if Git integration is configured.
+5. Open the live site and check the homepage plus all 12 tool URLs.
+6. Test each tool with a small sample file and then a larger file.
+
+SEO CHECKS AFTER DEPLOYMENT
+- Visit https://toolnest.muradazmat.workers.dev/sitemap.xml and confirm it opens.
+- Visit https://toolnest.muradazmat.workers.dev/robots.txt and confirm it opens.
+- Add the site to Google Search Console and submit sitemap.xml.
+- Use URL Inspection to request indexing for the homepage and individual tool pages.
+- Indexing is controlled by Google and is not guaranteed.
+
+TOOL LIMITATIONS TO DISCLOSE
+- Compress PDF currently re-saves the PDF; it does not recompress embedded images and cannot guarantee a smaller output.
+- Resize Image to KB adjusts JPG quality only; it does not automatically reduce image dimensions. Exact target size is not guaranteed.
+- Image Cropper uses pixel coordinates measured from the top-left of the source image.
+- PDF-to-JPG downloads a ZIP archive containing each page as a JPG.
+
+TESTING NOTE
+The package has been updated structurally, but every browser, device, file type and file size combination has not been exhaustively tested. Test before promoting the tools publicly.
