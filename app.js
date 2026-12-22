@@ -17,7 +17,7 @@ const tools=[
 {id:'watermark-pdf',name:'Watermark PDF',desc:'Stamp a text watermark across PDF pages in your browser.',icon:'✦',cat:'PDF'},
 {id:'extract-pdf-pages',name:'Extract PDF Pages',desc:'Extract selected pages from a PDF into a new document.',icon:'✦',cat:'PDF'},
 {id:'delete-pdf-pages',name:'Delete PDF Pages',desc:'Remove selected pages from a PDF and download the remaining pages.',icon:'✦',cat:'PDF'},
-{id:'protect-pdf',name:'Protect PDF with Password',desc:'Password protection requires a dedicated PDF encryption engine; this feature is not enabled in this build.',icon:'✦',cat:'PDF'},
+{id:'protect-pdf',name:'Protect PDF with Password',desc:'Encrypt a PDF with an opening password using AES-256 encryption in your browser.',icon:'✦',cat:'PDF'},
 {id:'pdf-to-text',name:'PDF to Text',desc:'Extract selectable text from PDF pages in your browser.',icon:'✦',cat:'PDF'},
 {id:'ocr-pdf',name:'OCR PDF',desc:'Recognize text in scanned PDF pages using browser-based OCR.',icon:'✦',cat:'PDF'},
 {id:'jpg-to-webp',name:'JPG to WebP',desc:'Convert JPG images to the modern WebP format.',icon:'✦',cat:'IMAGE'},
@@ -44,7 +44,7 @@ if(id==='resize-image-to-kb')s+=`<div class="field"><label>Target size in KB</la
 if(id==='add-page-numbers')s+=`<div class="field"><label>Starting number</label><input id="start-number" type="number" min="1" value="1"></div><div class="field"><label>Position</label><select id="number-position"><option value="bottom-center">Bottom center</option><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option><option value="top-center">Top center</option></select></div>`;
 if(id==='watermark-pdf')s+=`<div class="field"><label>Watermark text</label><input id="pdf-watermark" value="CONFIDENTIAL" maxlength="80"></div>`;
 if(id==='extract-pdf-pages'||id==='delete-pdf-pages')s+=`<div class="field"><label>${id==='extract-pdf-pages'?'Pages to extract':'Pages to delete'} (e.g. 1-3,5)</label><input id="pages" value="1" placeholder="1-3,5"></div>`;
-if(id==='protect-pdf')s+=`<p class="small-note">This build does not yet provide secure PDF encryption. Do not use this tool to protect confidential files.</p>`;
+if(id==='protect-pdf')s+=`<div class="field"><label for="pdf-password">Set an opening password</label><input id="pdf-password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></div><div class="field"><label for="pdf-password-confirm">Confirm password</label><input id="pdf-password-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password" required></div><p class="small-note">Uses AES-256 PDF encryption in your browser. Keep your password safe: ToolNest cannot recover it.</p>`;
 if(id==='pdf-to-text'||id==='ocr-pdf')s+=`<div class="field"><label>Pages (optional, e.g. 1-3). Leave blank for all pages.</label><input id="pages" placeholder="All pages"></div>`;
 if(id==='image-watermark')s+=`<div class="field"><label>Watermark text</label><input id="image-watermark-text" value="ToolNest" maxlength="80"></div><div class="field"><label>Opacity</label><input id="image-watermark-opacity" type="range" min="10" max="100" value="45"></div>`;
 if(id==='favicon-generator')s+=`<p class="small-note">Use a square image for best results. The output is a 256 × 256 PNG.</p>`;
@@ -66,7 +66,17 @@ if(id==='split-pdf'){const d=await PDFLib.PDFDocument.load(await files[0].arrayB
 if(id==='rotate-pdf'){const d=await PDFLib.PDFDocument.load(await files[0].arrayBuffer()),deg=Number($('#rotation').value);d.getPages().forEach(p=>p.setRotation(PDFLib.degrees((p.getRotation().angle+deg)%360)));return{blob:new Blob([await d.save()],{type:'application/pdf'}),name:'rotated.pdf'}}
 if(id==='jpg-to-pdf'){const d=await PDFLib.PDFDocument.create();for(const f of files){const bytes=await f.arrayBuffer();let img;if(f.type==='image/png')img=await d.embedPng(bytes);else if(f.type==='image/jpeg')img=await d.embedJpg(bytes);else throw Error('Use JPG or PNG images.');const page=d.addPage([img.width,img.height]);page.drawImage(img,{x:0,y:0,width:img.width,height:img.height});}return{blob:new Blob([await d.save()],{type:'application/pdf'}),name:'images.pdf'}}
 
-if(id==='protect-pdf')throw Error('Secure password encryption is not available in this build. The file has not been modified.');
+if(id==='protect-pdf'){
+  const password=$('#pdf-password').value,confirm=$('#pdf-password-confirm').value;
+  if(password.length<8)throw Error('Choose a password with at least 8 characters.');
+  if(password!==confirm)throw Error('The passwords do not match.');
+  if(!/^%PDF-/.test(new TextDecoder('latin1').decode(new Uint8Array(await files[0].slice(0,5).arrayBuffer()))))throw Error('The selected file does not appear to be a valid PDF.');
+  if(!window.crypto||!crypto.subtle)throw Error('Secure browser encryption is unavailable. Use a modern browser on HTTPS.');
+  let encryptPDF;try{({encryptPDF}=await import('https://esm.sh/@pdfsmaller/pdf-encrypt@1.2.0?bundle'));}catch(e){throw Error('The PDF encryption engine could not load. Check your internet connection and try again.');}
+  const encrypted=await encryptPDF(new Uint8Array(await files[0].arrayBuffer()),password);
+  if(!(encrypted instanceof Uint8Array)||encrypted.length<8)throw Error('Encryption did not return a valid PDF. No download was created.');
+  return{blob:new Blob([encrypted],{type:'application/pdf'}),name:'protected.pdf',message:'PDF encrypted with AES-256. Keep your password safe; it cannot be recovered by ToolNest.'};
+ }
 if(['add-page-numbers','watermark-pdf','extract-pdf-pages','delete-pdf-pages'].includes(id)){
  const d=await PDFLib.PDFDocument.load(await files[0].arrayBuffer());const pages=d.getPages(),total=pages.length;
  if(id==='extract-pdf-pages'||id==='delete-pdf-pages'){
